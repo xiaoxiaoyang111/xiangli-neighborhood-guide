@@ -1,0 +1,75 @@
+server:
+  address: ${XIANGLI_BIND:127.0.0.1}
+  port: ${XIANGLI_PORT:18082}
+spring:
+  application:
+    name: xiangli
+  datasource:
+    url: jdbc:mysql://${XIANGLI_DB_HOST:127.0.0.1}:${XIANGLI_DB_PORT:13337}/xiangli?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&sslMode=DISABLED
+    username: ${XIANGLI_DB_USER:xiangli}
+    password: ${XIANGLI_DB_PASSWORD}
+  data:
+    redis:
+      host: ${XIANGLI_REDIS_HOST:127.0.0.1}
+      port: ${XIANGLI_REDIS_PORT:63381}
+      timeout: 3s
+  rabbitmq:
+    host: ${XIANGLI_RABBIT_HOST:127.0.0.1}
+    port: ${XIANGLI_RABBIT_PORT:5675}
+    username: ${XIANGLI_RABBIT_USER:xiangli}
+    password: ${XIANGLI_RABBIT_PASSWORD:}
+    connection-timeout: 2s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+  task:
+    scheduling:
+      pool:
+        size: 4
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2200KB
+  mvc:
+    problemdetails:
+      enabled: true
+springdoc:
+  api-docs:
+    enabled: ${XIANGLI_API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${XIANGLI_API_DOCS_ENABLED:true}
+management:
+  health:
+    rabbit:
+      enabled: ${XIANGLI_EVENTS_ENABLED:false}
+  endpoints:
+    web:
+      exposure:
+        include: health
+xiangli:
+  portfolio:
+    enabled: ${XIANGLI_PORTFOLIO_ENABLED:false}
+  sms:
+    mode: ${XIANGLI_SMS_MODE:disabled}
+    pepper: ${XIANGLI_SMS_PEPPER:}
+    access-key-id: ${XIANGLI_SMS_ACCESS_KEY_ID:}
+    access-key-secret: ${XIANGLI_SMS_ACCESS_KEY_SECRET:}
+    sign: ${XIANGLI_SMS_SIGN:}
+    template: ${XIANGLI_SMS_TEMPLATE:}
+    code-field: ${XIANGLI_SMS_CODE_FIELD:code}
+    platform-phone: ${XIANGLI_PLATFORM_PHONE:}
+  storage:
+    enabled: ${XIANGLI_STORAGE_ENABLED:false}
+    endpoint: ${XIANGLI_STORAGE_ENDPOINT:http://127.0.0.1:19000}
+    region: ${XIANGLI_STORAGE_REGION:us-east-1}
+    bucket: ${XIANGLI_STORAGE_BUCKET:xiangli-notes}
+    access-key: ${XIANGLI_STORAGE_ACCESS_KEY:}
+    secret-key: ${XIANGLI_STORAGE_SECRET_KEY:}
+    create-bucket: ${XIANGLI_STORAGE_CREATE_BUCKET:false}
+  events:
+    enabled: ${XIANGLI_EVENTS_ENABLED:false}
+  demo:
+    consumer-code: ${XIANGLI_DEMO_CONSUMER_CODE:}
+    merchant-code: ${XIANGLI_DEMO_MERCHANT_CODE:}
+    platform-code: ${XIANGLI_DEMO_PLATFORM_CODE:}

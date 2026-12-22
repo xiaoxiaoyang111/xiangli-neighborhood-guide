@@ -1,0 +1,73 @@
+name: xiangli-portfolio
+
+x-logging: &bounded-logs
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  mysql:
+    ports: !reset []
+    restart: unless-stopped
+    logging: *bounded-logs
+  redis:
+    ports: !reset []
+    restart: unless-stopped
+    logging: *bounded-logs
+  rabbitmq:
+    ports: !reset []
+    restart: unless-stopped
+    logging: *bounded-logs
+  api:
+    environment:
+      XIANGLI_PORTFOLIO_ENABLED: "true"
+      XIANGLI_API_DOCS_ENABLED: "false"
+      XIANGLI_DEMO_CONSUMER_CODE: ""
+      XIANGLI_DEMO_MERCHANT_CODE: ""
+      XIANGLI_DEMO_PLATFORM_CODE: ""
+      XIANGLI_SMS_MODE: disabled
+      XIANGLI_SMS_ACCESS_KEY_ID: ""
+      XIANGLI_SMS_ACCESS_KEY_SECRET: ""
+      XIANGLI_PLATFORM_PHONE: ""
+      XIANGLI_STORAGE_ENABLED: "false"
+    logging: *bounded-logs
+  agent:
+    environment:
+      XIANGLI_MODEL: ""
+      OPENAI_API_KEY: ""
+      OPENAI_BASE_URL: ""
+    logging: *bounded-logs
+  web:
+    ports: !reset []
+    volumes:
+      - ./nginx.portfolio.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - default
+      - edge
+    logging: *bounded-logs
+  edge:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment:
+      XIANGLI_PUBLIC_DOMAIN: ${XIANGLI_PUBLIC_DOMAIN:?Set XIANGLI_PUBLIC_DOMAIN}
+      XIANGLI_CADDY_REHEARSAL: ""
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    networks:
+      - edge
+    restart: unless-stopped
+    logging: *bounded-logs
+
+networks:
+  edge:
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -6,6 +6,10 @@ target/
 __pycache__/
 .pytest_cache/
 coverage/
+release/
+backups/
+h5/test-results/
+h5/playwright-report/
 *.log
 
 # Local settings and secrets

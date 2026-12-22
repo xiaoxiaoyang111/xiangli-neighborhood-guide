@@ -1,0 +1,60 @@
+services:
+  api:
+    build:
+      context: ../server
+    environment:
+      XIANGLI_BIND: 0.0.0.0
+      XIANGLI_DB_HOST: mysql
+      XIANGLI_DB_PORT: 3306
+      XIANGLI_DB_PASSWORD: ${XIANGLI_DB_PASSWORD:?Set XIANGLI_DB_PASSWORD}
+      XIANGLI_REDIS_HOST: redis
+      XIANGLI_REDIS_PORT: 6379
+      XIANGLI_RABBIT_HOST: rabbitmq
+      XIANGLI_RABBIT_USER: ${XIANGLI_RABBIT_USER:-xiangli}
+      XIANGLI_RABBIT_PASSWORD: ${XIANGLI_RABBIT_PASSWORD:?Set XIANGLI_RABBIT_PASSWORD}
+      XIANGLI_RABBIT_PORT: 5672
+      XIANGLI_EVENTS_ENABLED: ${XIANGLI_EVENTS_ENABLED:-true}
+      XIANGLI_AGENT_URL: http://agent:18083
+      XIANGLI_DEMO_CONSUMER_CODE: ${XIANGLI_DEMO_CONSUMER_CODE:-}
+      XIANGLI_DEMO_MERCHANT_CODE: ${XIANGLI_DEMO_MERCHANT_CODE:-}
+      XIANGLI_DEMO_PLATFORM_CODE: ${XIANGLI_DEMO_PLATFORM_CODE:-}
+      XIANGLI_SMS_MODE: ${XIANGLI_SMS_MODE:-disabled}
+      XIANGLI_SMS_PEPPER: ${XIANGLI_SMS_PEPPER:-}
+      XIANGLI_SMS_ACCESS_KEY_ID: ${XIANGLI_SMS_ACCESS_KEY_ID:-}
+      XIANGLI_SMS_ACCESS_KEY_SECRET: ${XIANGLI_SMS_ACCESS_KEY_SECRET:-}
+      XIANGLI_SMS_SIGN: ${XIANGLI_SMS_SIGN:-}
+      XIANGLI_SMS_TEMPLATE: ${XIANGLI_SMS_TEMPLATE:-}
+      XIANGLI_SMS_CODE_FIELD: ${XIANGLI_SMS_CODE_FIELD:-code}
+      XIANGLI_PLATFORM_PHONE: ${XIANGLI_PLATFORM_PHONE:-}
+      XIANGLI_STORAGE_ENABLED: ${XIANGLI_STORAGE_ENABLED:-false}
+      XIANGLI_STORAGE_ENDPOINT: ${XIANGLI_STORAGE_ENDPOINT:-http://storage:9000}
+      XIANGLI_STORAGE_REGION: ${XIANGLI_STORAGE_REGION:-us-east-1}
+      XIANGLI_STORAGE_BUCKET: ${XIANGLI_STORAGE_BUCKET:-xiangli-notes}
+      XIANGLI_STORAGE_ACCESS_KEY: ${XIANGLI_STORAGE_ACCESS_KEY:-}
+      XIANGLI_STORAGE_SECRET_KEY: ${XIANGLI_STORAGE_SECRET_KEY:-}
+      XIANGLI_STORAGE_CREATE_BUCKET: ${XIANGLI_STORAGE_CREATE_BUCKET:-false}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+  agent:
+    build:
+      context: ../agent
+    environment:
+      XIANGLI_API_URL: http://api:18082
+      XIANGLI_MODEL: ${XIANGLI_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+    restart: unless-stopped
+  web:
+    build:
+      context: ../h5
+    ports:
+      - "127.0.0.1:${XIANGLI_WEB_PORT:-18085}:8080"
+    depends_on:
+      - api
+    restart: unless-stopped

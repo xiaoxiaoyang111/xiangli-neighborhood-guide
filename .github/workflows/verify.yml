@@ -1,0 +1,54 @@
+name: Local demo verification
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      XIANGLI_DB_PASSWORD: local-xiangli-db
+      XIANGLI_RABBIT_PASSWORD: local-xiangli-rabbit
+      XIANGLI_EVENTS_ENABLED: "true"
+      XIANGLI_DEMO_CONSUMER_CODE: "246810"
+      XIANGLI_DEMO_MERCHANT_CODE: "681024"
+      XIANGLI_DEMO_PLATFORM_CODE: "904682"
+      XIANGLI_SMS_MODE: test
+      XIANGLI_QA_PROJECT: xiangli-ci
+      XIANGLI_QA_URL: http://127.0.0.1:18082
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: h5/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: agent/requirements.txt
+      - run: docker compose --env-file deploy/.env.example -f deploy/compose.yml -p xiangli-ci up -d --wait
+      - run: mvn -B -ntp -f server/pom.xml verify
+      - run: |
+          java -jar server/target/xiangli-server-0.1.0-SNAPSHOT.jar > api.log 2>&1 &
+          curl --fail --retry 45 --retry-all-errors --retry-delay 1 http://127.0.0.1:18082/actuator/health
+      - run: pip install -r agent/requirements.txt
+      - working-directory: agent
+        run: |
+          python -m unittest discover -s tests
+          python -m uvicorn app:app --host 127.0.0.1 --port 18083 > ../agent.log 2>&1 &
+          curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:18083/health
+      - working-directory: h5
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - run: node scripts/verify-business.mjs
+      - if: failure()
+        run: |
+          cat api.log agent.log || true
+          docker compose --env-file deploy/.env.example -f deploy/compose.yml -p xiangli-ci logs --tail=80
